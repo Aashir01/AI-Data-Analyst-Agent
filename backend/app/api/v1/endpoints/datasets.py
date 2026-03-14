@@ -1,13 +1,15 @@
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.dataset import Dataset
 from app.schemas.dataset import DatasetUploadConfirm
+from app.services import dev_store
 from app.services.dataset_service import build_storage_key, create_dataset_record
 
 router = APIRouter()
@@ -25,8 +27,8 @@ def upload_url(filename: str, current_user=Depends(get_current_user)) -> dict:
 
 @router.post("/upload")
 async def upload_dataset_file(
-    name: str,
-    description: str | None = None,
+    name: str = Form(...),
+    description: str | None = Form(None),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
@@ -50,8 +52,21 @@ async def upload_dataset_file(
         mime_type=file.content_type or "application/octet-stream",
         file_size_bytes=len(content),
     )
-    dataset = create_dataset_record(db, current_user, payload)
-    return {"dataset_id": str(dataset.id), "status": dataset.status}
+    try:
+        dataset = create_dataset_record(db, current_user, payload)
+        return {"dataset_id": str(dataset.id), "status": dataset.status}
+    except SQLAlchemyError:
+        dataset = dev_store.create_dataset(
+            tenant_id=str(current_user.tenant_id),
+            user_id=str(current_user.id),
+            name=payload.name,
+            description=payload.description,
+            source_filename=payload.source_filename,
+            storage_key=payload.storage_key,
+            mime_type=payload.mime_type,
+            file_size_bytes=payload.file_size_bytes,
+        )
+        return {"dataset_id": dataset["id"], "status": dataset["status"]}
 
 
 @router.post("/confirm-upload")
@@ -60,63 +75,99 @@ def confirm_upload(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ) -> dict:
-    dataset = create_dataset_record(db, current_user, payload)
-    return {"dataset_id": str(dataset.id), "status": dataset.status}
+    try:
+        dataset = create_dataset_record(db, current_user, payload)
+        return {"dataset_id": str(dataset.id), "status": dataset.status}
+    except SQLAlchemyError:
+        dataset = dev_store.create_dataset(
+            tenant_id=str(current_user.tenant_id),
+            user_id=str(current_user.id),
+            name=payload.name,
+            description=payload.description,
+            source_filename=payload.source_filename,
+            storage_key=payload.storage_key,
+            mime_type=payload.mime_type,
+            file_size_bytes=payload.file_size_bytes,
+        )
+        return {"dataset_id": dataset["id"], "status": dataset["status"]}
 
 
 @router.get("")
 def list_datasets(db: Session = Depends(get_db), current_user=Depends(get_current_user)) -> list[dict]:
-    rows = (
-        db.query(Dataset)
-        .filter(Dataset.tenant_id == current_user.tenant_id)
-        .order_by(Dataset.created_at.desc())
-        .all()
-    )
-    return [
-        {
-            "id": str(d.id),
-            "name": d.name,
-            "status": d.status,
-            "rows": d.row_count,
-            "columns": d.column_count,
-            "created_at": d.created_at,
-        }
-        for d in rows
-    ]
+    try:
+        rows = (
+            db.query(Dataset)
+            .filter(Dataset.tenant_id == current_user.tenant_id)
+            .order_by(Dataset.created_at.desc())
+            .all()
+        )
+        return [
+            {
+                "id": str(d.id),
+                "name": d.name,
+                "status": d.status,
+                "rows": d.row_count,
+                "columns": d.column_count,
+                "created_at": d.created_at,
+            }
+            for d in rows
+        ]
+    except SQLAlchemyError:
+        rows = dev_store.list_datasets(str(current_user.tenant_id))
+        return [
+            {
+                "id": d["id"],
+                "name": d["name"],
+                "status": d["status"],
+                "rows": d.get("row_count"),
+                "columns": d.get("column_count"),
+                "created_at": d.get("created_at"),
+            }
+            for d in rows
+        ]
 
 
 @router.get("/{dataset_id}")
 def get_dataset(dataset_id: UUID, db: Session = Depends(get_db), current_user=Depends(get_current_user)) -> dict:
-    row = (
-        db.query(Dataset)
-        .filter(Dataset.id == dataset_id, Dataset.tenant_id == current_user.tenant_id)
-        .first()
-    )
+    try:
+        row = (
+            db.query(Dataset)
+            .filter(Dataset.id == dataset_id, Dataset.tenant_id == current_user.tenant_id)
+            .first()
+        )
+    except SQLAlchemyError:
+        row = dev_store.get_dataset(str(dataset_id), str(current_user.tenant_id))
     if not row:
         raise HTTPException(status_code=404, detail="Dataset not found")
+
+    getv = (lambda x: getattr(row, x)) if hasattr(row, "id") else (lambda x: row.get(x))
     return {
-        "id": str(row.id),
-        "name": row.name,
-        "description": row.description,
-        "source_filename": row.source_filename,
-        "storage_key": row.storage_key,
-        "status": row.status,
-        "schema": row.schema_json,
-        "profile": row.profile_json,
+        "id": str(getv("id")),
+        "name": getv("name"),
+        "description": getv("description"),
+        "source_filename": getv("source_filename"),
+        "storage_key": getv("storage_key"),
+        "status": getv("status"),
+        "schema": getv("schema_json"),
+        "profile": getv("profile_json"),
     }
 
 
 @router.get("/{dataset_id}/preview")
 def preview_dataset(dataset_id: UUID, db: Session = Depends(get_db), current_user=Depends(get_current_user)) -> dict:
-    row = (
-        db.query(Dataset)
-        .filter(Dataset.id == dataset_id, Dataset.tenant_id == current_user.tenant_id)
-        .first()
-    )
+    try:
+        row = (
+            db.query(Dataset)
+            .filter(Dataset.id == dataset_id, Dataset.tenant_id == current_user.tenant_id)
+            .first()
+        )
+    except SQLAlchemyError:
+        row = dev_store.get_dataset(str(dataset_id), str(current_user.tenant_id))
     if not row:
         raise HTTPException(status_code=404, detail="Dataset not found")
 
-    local = Path("uploads") / row.storage_key.replace("/", "_")
+    storage_key = row.storage_key if hasattr(row, "storage_key") else row.get("storage_key")
+    local = Path("uploads") / storage_key.replace("/", "_")
     if not local.exists():
         return {"columns": [], "rows": [], "note": "Local preview file not found in dev mode"}
 

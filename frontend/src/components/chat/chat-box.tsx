@@ -44,18 +44,21 @@ export function ChatBox({ datasetId }: { datasetId: string }) {
   };
 
   return (
-    <div className="card p-4">
-      <h3 className="font-display text-lg font-semibold">Chat With Data</h3>
-      <div className="mt-3 h-72 space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-3">
+    <div className="glass-panel p-4">
+      <h3 className="font-display text-lg font-semibold text-slate-100">Chat With Data</h3>
+      <p className="mt-1 text-sm text-slate-400">Ask questions like revenue drop reasons, top products, or next month forecasts.</p>
+      <div className="mt-3 h-72 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-slate-950/45 p-3">
         {messages.map((m: Message, i: number) => (
           <div key={i} className={m.role === "user" ? "text-right" : "text-left"}>
-            <span className="inline-block rounded-xl bg-slate-100 px-3 py-2 text-sm">{m.content}</span>
+            <span className={`inline-block rounded-xl px-3 py-2 text-sm ${m.role === "user" ? "bg-cyan-400/90 text-slate-900" : "bg-white/10 text-slate-100"}`}>
+              {m.content}
+            </span>
           </div>
         ))}
       </div>
       <div className="mt-3 flex gap-2">
         <input
-          className="w-full rounded-xl border border-slate-300 px-3 py-2"
+          className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-slate-100 placeholder:text-slate-500"
           value={input}
           onChange={(e: ChangeEvent<HTMLInputElement>) => setInput(e.target.value)}
           placeholder="Ask about revenue, trends, anomalies..."

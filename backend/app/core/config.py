@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     app_name: str = "DataSense AI API"
     app_env: str = "development"
     api_v1_prefix: str = "/api/v1"
-    backend_cors_origins: str = "http://localhost:3000"
+    backend_cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     jwt_secret_key: str = Field(default="change_me", alias="JWT_SECRET_KEY")
     jwt_algorithm: str = Field(default="HS256", alias="JWT_ALGORITHM")

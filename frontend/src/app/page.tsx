@@ -2,30 +2,32 @@ import Link from "next/link";
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen px-6 py-10 md:px-16">
-      <section className="mx-auto max-w-6xl rounded-3xl border border-slate-200 bg-white/90 p-10 shadow-lg">
-        <div className="grid gap-8 md:grid-cols-2">
+    <main className="min-h-screen px-5 py-8 md:px-10 md:py-12">
+      <section className="hero-gradient mx-auto max-w-7xl rounded-3xl border border-white/15 p-6 shadow-2xl md:p-10">
+        <div className="grid gap-8 lg:grid-cols-[1.2fr,0.8fr]">
           <div>
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-emerald-700">DataSense AI</p>
-            <h1 className="font-display text-4xl font-bold leading-tight text-ink md:text-5xl">
-              Your Autonomous AI Data Analyst for Revenue, Growth, and Risk Insights
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-300">DataSense AI Agent</p>
+            <h1 className="font-display text-4xl font-bold leading-tight text-slate-100 md:text-6xl">
+              Build Decisions Like A High-Performance Data Team
             </h1>
-            <p className="mt-5 text-lg text-slate-600">
-              Upload CSV or Excel datasets, run profiling and anomaly detection, generate dashboards, and chat with your data in plain English.
+            <p className="mt-5 max-w-2xl text-lg text-slate-300">
+              Upload data, trigger autonomous analysis, detect anomalies, forecast trends, and chat with your business metrics through a modern AI analyst workspace.
             </p>
-            <div className="mt-8 flex gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/signup" className="btn-primary">Start Free</Link>
-              <Link href="/dashboard" className="btn-secondary">View Dashboard</Link>
+              <Link href="/login" className="btn-secondary">Sign In</Link>
+              <Link href="/dashboard" className="btn-secondary">Open Workspace</Link>
             </div>
           </div>
-          <div className="card p-6">
-            <h2 className="font-display text-xl font-semibold">What You Get</h2>
-            <ul className="mt-4 space-y-3 text-slate-700">
-              <li>Automated profiling, correlation and anomaly detection</li>
-              <li>AI-generated business insights and recommendations</li>
-              <li>Trend forecasting and interactive charting</li>
-              <li>Multi-tenant SaaS controls with billing and admin analytics</li>
-            </ul>
+          <div className="glass-panel p-5 md:p-6">
+            <h2 className="font-display text-xl font-semibold text-slate-100">Agent Capabilities</h2>
+            <div className="mt-4 grid gap-3 text-sm text-slate-300">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3">Dataset profiling and quality scoring</div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3">Anomaly and correlation intelligence</div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3">Narrative insights with recommendations</div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3">Forecast-ready trend diagnostics</div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3">Chat with safe data execution controls</div>
+            </div>
           </div>
         </div>
       </section>
